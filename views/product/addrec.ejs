@@ -1,0 +1,12 @@
+<h1>New Record</h1>
+<form action="/product" method="post">
+    <table>
+        <tr> <td> Product Name: </td> <td> <input type="text" name="productname" required> </td> </tr>
+        <tr> <td> Image: </td> <td> <input type="text" name="prodimage" required> </td> </tr>
+        <tr> <td> Description: </td> <td> <textarea name="description" rows="10" cols="30" placeholder="Description"></textarea> </td> </tr>
+        <tr> <td> Price: </td> <td> <input type="text" name="saleprice" required> </td> </tr>
+        <tr> <td> Homepage: </td> <td> <input type="checkbox" name="homepage"> </td> </tr>
+        <tr> <td> Stock: </td> <td> <input type="number" name="stock" required> </td> </tr>
+    </table>
+    <button type="submit">Save</button>
+</form>
