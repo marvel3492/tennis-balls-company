@@ -1,13 +1,7 @@
 var express = require('express');
 var router = express.Router();
 var bcrypt = require('bcryptjs');
-
-function adminonly(req, res, next){
-    if (!req.session.isadmin) {
-        return res.redirect('/'); // Return to homepage if accessing restricted area.
-    }
-    next();
-}
+var { adminonly, renderError, renderAllRecords, renderOneRecord } = require('../util');
 
 // ==================================================
 // Route Provide Login Window
@@ -39,15 +33,13 @@ router.post('/login', function(req, res, next) {
     let query = "SELECT customer_id, firstname, lastname, password, isadmin FROM customer WHERE username = ?";
     db.all(query, [req.body.username], (err, result) => {
         if (err) {
-            console.log(err);
-            res.render('error', {error: err});
+            renderError(res, err);
         } else {
             if (result[0]) {
                 // Username was correct. Check if password is correct
                 bcrypt.compare(req.body.password, result[0].password, function(err, result2) {
                     if (err) {
-                        console.log(err);
-                        res.render('error', {error: err});
+                        renderError(res, err);
                     } else if (result2) {
                         // Password is correct. Set session variables for user.
                         var custid = result[0].customer_id;
@@ -59,11 +51,11 @@ router.post('/login', function(req, res, next) {
                         res.redirect('/');
                     } else {
                         // password do not match
-                        res.render('customer/login', {message: "Wrong Password"});
+                        res.status(401).render('customer/login', {message: "Wrong Password"});
                     }
                 });
             } else {
-                res.render('customer/login', {message: "Wrong Username"});
+                res.status(401).render('customer/login', {message: "Wrong Username"});
             }
         }
     });
@@ -89,12 +81,7 @@ router.get('/logout', function(req, res, next) {
 router.get('/', adminonly, function(req, res, next) {
     let query = "SELECT * FROM customer";
     db.all(query, (err, result) => {
-        if (err) {
-            console.log(err);
-            res.render('error', {error: err});
-        } else {
-            res.render('customer/allrecords', {allrecs: result});
-        }
+        renderAllRecords(res, err, result, "customer/allrecords");
     });
 });
 
@@ -105,12 +92,7 @@ router.get('/', adminonly, function(req, res, next) {
 router.get('/:recordid/show', adminonly, function(req, res, next) {
     let query = "SELECT * FROM customer WHERE customer_id = ?";
     db.all(query, [req.params.recordid], (err, result) => {
-        if (err) {
-            console.log(err);
-            res.render('error', {error: err});
-        } else {
-            res.render('customer/onerec', {onerec: result[0]});
-        }
+        renderOneRecord(res, err, result, "customer/onerec");
     });
 });
 
@@ -129,18 +111,15 @@ router.post('/', function(req, res, next) {
     let insertquery = "INSERT INTO customer (firstname, lastname, email, phone, address, city, state, zip, username, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     bcrypt.genSalt(10, (err, salt) => {
         if (err) {
-            console.log(err);
-            res.render('error', {error: err});
+            renderError(res, err);
         } else {
             bcrypt.hash(req.body.password, salt, (err, hash) => {
                 if (err) {
-                    console.log(err);
-                    res.render('error', {error: err});
+                    renderError(res, err);
                 } else {
                     db.run(insertquery, [req.body.firstname, req.body.lastname, req.body.email, req.body.phone, req.body.address, req.body.city, req.body.state, req.body.zip, req.body.username, hash], (err) => {
                         if (err) {
-                            console.log(err);
-                            res.render('error', {error: err});
+                            renderError(res, err, 400);
                         } else {
                             if (req.session.isadmin) {
                                 res.redirect('/customer');
@@ -159,38 +138,29 @@ router.post('/', function(req, res, next) {
 // Route to edit one specific record.
 // URL: http://localhost:3039/customer/1/edit
 // ==================================================
-router.get('/:recordid/edit', adminonly, function(req, res, next) { // Changing information of account requires administrative privilages.
+router.get('/:recordid/edit', adminonly, function(req, res, next) {
     let query = "SELECT * FROM customer WHERE customer_id = ?";
     db.all(query, [req.params.recordid], (err, result) => {
-        if (err) {
-            console.log(err);
-            res.render('error', {error: err});
-        } else {
-            res.render('customer/editrec', {onerec: result[0]});
-        }
+        renderOneRecord(res, err, result, "customer/editrec");
     });
 })
 
 // ==================================================
 // Route to save edited data in database.
 // ==================================================
-router.post('/save', adminonly, function(req, res, next) { // Changing information of account requires administrative privilages.
+router.post('/save', adminonly, function(req, res, next) {
     bcrypt.genSalt(10, (err, salt) => {
         if (err) {
-            console.log(err);
-            res.render('error', {error: err});
+            renderError(res, err);
         } else {
             bcrypt.hash(req.body.password, salt, (err, hash) => {
                 if (err) {
-                    console.log(err);
-                    res.render('error', {error: err});
+                    renderError(res, err);
                 } else {
-                    // Only the website owner can set adminstrative privilages.
                     let updatequery = "UPDATE customer SET firstname = ?, lastname = ?, email = ?, phone = ?, address = ?, city = ?, state = ?, zip = ?, username = ?, password = ? WHERE customer_id = ?";
                     db.run(updatequery, [req.body.firstname, req.body.lastname, req.body.email, req.body.phone, req.body.address, req.body.city, req.body.state, req.body.zip, req.body.username, hash, req.body.customer_id], (err) => {
                         if (err) {
-                            console.log(err);
-                            res.render('error', {error: err});
+                            renderError(res, err, 400);
                         } else {
                             // If an admin changes a customer's first name and/or last name, the customer must logout and log back in for the change to take effect.
                             res.redirect('/customer');
@@ -210,8 +180,7 @@ router.get('/:recordid/delete', adminonly, function(req, res, next) {
     let query = "DELETE FROM customer WHERE customer_id = ?";
     db.run(query, [req.params.recordid], (err) => {
         if (err) {
-            console.log(err);
-            res.render('error', {error: err});
+            renderError(res, err);
         } else {
             res.redirect('/customer');
         }

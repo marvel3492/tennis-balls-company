@@ -1,12 +1,6 @@
 var express = require('express');
 var router = express.Router();
-
-function adminonly(req, res, next){
-    if (!req.session.isadmin) {
-        return res.redirect('/'); // Return to homepage if accessing restricted area.
-    }
-    next();
-}
+var { adminonly, renderAllRecords, renderOneRecord } = require('../util');
 
 // ==================================================
 // Route to list all records. Display view to list all records
@@ -15,12 +9,7 @@ function adminonly(req, res, next){
 router.get('/', adminonly, function(req, res, next) {
     let query = "SELECT * FROM product";
     db.all(query, (err, result) => {
-        if (err) {
-            console.log(err);
-            res.render('error', {error: err});
-        } else {
-            res.render('product/allrecords', {allrecs: result});
-        }
+        renderAllRecords(res, err, result, "product/allrecords");
     });
 });
 
@@ -31,12 +20,7 @@ router.get('/', adminonly, function(req, res, next) {
 router.get('/:recordid/show', function(req, res, next) {
     let query = "SELECT * FROM product WHERE product_id = ?";
     db.all(query, [req.params.recordid], (err, result) => {
-        if (err) {
-            console.log(err);
-            res.render('error', {error: err});
-        } else {
-            res.render('product/onerec', {onerec: result[0] });
-        }
+        renderOneRecord(res, err, result, "product/onerec");
     });
 });
 
@@ -60,8 +44,7 @@ router.post('/', adminonly, function(req, res, next) {
     let insertquery = "INSERT INTO product(productname, prodimage, description, saleprice, stock, homepage) VALUES(?, ?, ?, ?, ?, ?)";
     db.run(insertquery, [req.body.productname, req.body.prodimage, req.body.description, req.body.saleprice, req.body.stock, homepage_value], (err) => {
         if (err) {
-            console.log(err);
-            res.render('error', {error: err});
+            renderError(res, err, 400);
         } else {
             res.redirect('/product');
         }
@@ -75,12 +58,7 @@ router.post('/', adminonly, function(req, res, next) {
 router.get('/:recordid/edit', adminonly, function(req, res, next) {
     let query = "SELECT * FROM product WHERE product_id = ?";
     db.all(query, [req.params.recordid], (err, result) => {
-        if (err) {
-            console.log(err);
-            res.render('error', {error: err});
-        } else {
-            res.render('product/editrec', {onerec: result[0]});
-        }
+        renderOneRecord(res, err, result, "product/editrec");
     });
 })
 
@@ -96,8 +74,7 @@ router.post('/save', adminonly, function(req, res, next) {
     let updatequery = "UPDATE product SET productname = ?, prodimage = ?, description = ?, saleprice = ?, stock = ?, homepage = ? WHERE product_id = ?";
     db.run(updatequery, [req.body.productname, req.body.prodimage, req.body.description, req.body.saleprice, req.body.stock, homepage_value, req.body.product_id], (err) => {
         if (err) {
-            console.log(err);
-            res.render('error', {error: err});
+            renderError(res, err, 400);
         } else {
             res.redirect('/product');
         }
@@ -112,8 +89,7 @@ router.get('/:recordid/delete', adminonly, function(req, res, next) {
     let query = "DELETE FROM product WHERE product_id = ?";
     db.run(query, [req.params.recordid], (err) => {
         if (err) {
-            console.log(err);
-            res.render('error', {error: err});
+            renderError(res, err);
         } else {
             res.redirect('/product');
         }
