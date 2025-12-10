@@ -20,6 +20,7 @@ pipeline {
         stage('Build Production') {
             steps {
                 // In a real environment, you would prepare for deployment here.
+                echo 'Preparing for deployment'
             }
         }
         stage('Deploy') {
