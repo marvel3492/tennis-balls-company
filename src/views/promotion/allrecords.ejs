@@ -15,7 +15,6 @@
                 <td><%= recref.promotitle %></td>
                 <td><%= recref.promoimage %></td>
                 <td><%= recref.description %></td>
-                <% console.log(recref.startdate); console.log(recref.enddate); %>
                 <td><%= new Date(recref.startdate).toLocaleDateString('en-US', { timeZone: 'UTC' }) %></td>
                 <td><%= new Date(recref.enddate).toLocaleDateString('en-US', { timeZone: 'UTC' }) %></td>
                 <td><%= recref.discountrate + "%" %></td>

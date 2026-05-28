@@ -61,8 +61,8 @@ router.get('/:recordid/edit', adminonly, function(req, res, next) {
 // Route to save edited data in database.
 // ==================================================
 router.post('/save', adminonly, function(req, res, next) {
-    let updatequery = "UPDATE orderdetail SET orderdetail_id = ?, product_id = ?, saleprice = ?, qty = ? WHERE orderdetail_id = ?";
-    db.run(updatequery, [req.body.orderdetail_id, req.body.product_id, req.body.saleprice, req.body.qty, req.body.orderdetail_id], (err) => {
+    let updatequery = "UPDATE orderdetail SET order_id = ?, product_id = ?, saleprice = ?, qty = ? WHERE orderdetail_id = ?";
+    db.run(updatequery, [req.body.order_id, req.body.product_id, req.body.saleprice, req.body.qty, req.body.orderdetail_id], (err) => {
         if (err) {
             renderError(res, err, 400);
         } else {

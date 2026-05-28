@@ -57,7 +57,6 @@ router.get('/cart', function(req, res, next) {
     } else {
         const placeholders = req.session.cart.map(() => '?').join(',');
         let query = `SELECT product_id, productname, prodimage, saleprice, stock FROM product WHERE product_id IN (${placeholders})`;
-        console.log(req.session.cart);
         db.all(query, req.session.cart, (err, result) => {
             if (err) {
                 console.log(err);
@@ -82,35 +81,6 @@ router.post('/remove', function(req, res, next) {
     req.session.qty.splice(n, 1);
     res.redirect('/catalog/cart');
 });
-
-function checkoutHelper(order_id, index) {
-    if (index < req.session.cart.length) {
-        let cartitem = req.session.cart[index];
-        let insertquery = "INSERT INTO orderdetail(order_id, product_id, saleprice, qty) VALUES (?, ?, (SELECT saleprice FROM product WHERE product_id = ?), ?);";
-        db.run(insertquery, [order_id, cartitem, cartitem, req.session.qty[index]], (err) => {
-            if (err) {
-                console.log(err);
-                res.render('error', {error: err});
-            } else {
-                let updateQuery = "UPDATE product SET stock = stock - ? WHERE product_id = ?;";
-                db.run(updateQuery, [req.session.qty[index], cartitem], (err) => {
-                    if (err) {
-                        console.log(err);
-                        res.render('error', {error: err});
-                    } else {
-                        checkoutHelper(order_id, index + 1);
-                    }
-                });
-            }
-        });
-    } else {
-
-    }
-}
-
-function checkout(order_id) {
-    checkoutHelper(order_id, 0);
-}
 
 // ==================================================
 // Route save cart items to SALEORDER and ORDERDETAILS tables
@@ -141,10 +111,7 @@ router.get('/checkout', function(req, res, next) {
                     }
                 } else {
                     // Obtain the order_id value of the newly created SALEORDER Record
-                    console.log(this);
                     var order_id = this.lastID;
-                    console.log(order_id);
-
                     let insertStmt = db.prepare("INSERT INTO orderdetail(order_id, product_id, saleprice, qty) VALUES (?, ?, (SELECT saleprice FROM product WHERE product_id = ?), ?)");
                     let updateStmt = db.prepare("UPDATE product SET stock = stock - ? WHERE product_id = ?");
 
